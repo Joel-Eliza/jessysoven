@@ -1,0 +1,12 @@
+# Notes
+- Hero: fixed Three.js canvas shows a rotating stack of glossy crackled brownies behind the headline and WhatsApp/menu calls to action.
+- Grain chapter: instanced ragi, kambu and thinai grains swirl, then a thick angled millet cookie forms in frame.
+- Jaggery chapter: rough crystalline jaggery block cross-fades in for the no-sugar / mostly no-preservatives copy from FACTS.md.
+- Brownie chapter: camera pushes closer; crackled glossy brownie stack separates for a teardown with top, centre and nut annotations.
+- Cake chapter: layered celebration cake assembles, ganache drips stay glossy, and a wedge slice slides out.
+- Courier chapter: gift box closes with ribbon beside a stylised India outline, Chennai glow and shipping arcs.
+- Menu, Meet Jessy, CTA, Order, FAQ and footer are richer cream editorial sections driven by verified facts only.
+- Brand, contact, Instagram and credit text are centralized in `js/config.js`.
+- Polish: dark chapters are individually pinned so only one copy block is visible; mobile keeps text first with a smaller 3D backdrop and WhatsApp pill.
+- Performance: DPR capped, lower grain count on mobile, render pauses on hidden tab, reduced-motion disables smooth scrub/pinning.
+- Known gaps: no real bakery photos or social proof are included because FACTS.md did not verify any.
