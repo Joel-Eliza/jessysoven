@@ -36,7 +36,7 @@ const hero=$('hero'),cv=$('film'),ctx=cv.getContext('2d'),stage=$('stage'),dim=$
 const caps=[...document.querySelectorAll('[data-cap]')],nav=$('nav'),cue=document.querySelector('.cue');
 const mobile=innerWidth<768&&innerWidth>=innerHeight,dir=mobile?'frames/brownie-m-q70/':'frames/brownie-q70/',N=96;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const name=i=>dir+String(i*2+1).padStart(4,'0')+'.jpg';
+const name=i=>dir+String(i*2+1).padStart(4,'0')+'.webp';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 const ease=t=>t>=1?1:1-Math.pow(2,-10*t); // the one easing: ease-out expo
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -55,7 +55,13 @@ if(reduced){
 
 // ---- hero film
 const imgs=new Array(N);let loaded=0,ready=false;
-for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.onload=im.onerror=()=>{loaded++;bar.style.transform=`scaleX(${loaded/N})`;if(loaded===N){ready=true;bar.style.opacity=0}};im.src=name(i);imgs[i]=im}
+// speed: frame 1 first, then coarse-to-fine (every 16th, 8th, 4th, 2nd, rest), 6 at a time; film scrubs on nearest loaded frame meanwhile
+const order=[];{const seen=new Set();for(const st of [N,16,8,4,2,1])for(let i=0;i<N;i+=st)if(!seen.has(i)){seen.add(i);order.push(i)}}
+let q=0;const next=()=>{if(q>=order.length)return;const i=order[q++],im=new Image();im.decoding='async';if(i===0)im.fetchPriority='high';
+ im.onload=im.onerror=()=>{loaded++;bar.style.transform=`scaleX(${loaded/N})`;if(loaded===N){ready=true;bar.style.opacity=0}if(i===0)for(let k=0;k<6;k++)next();else next()};im.src=name(i);imgs[i]=im};
+next();
+const ok=im=>im&&im.complete&&im.naturalWidth;
+function nearest(f){const r=Math.round(f);if(ok(imgs[r]))return r;for(let d=1;d<N;d++){if(ok(imgs[r-d]))return r-d;if(ok(imgs[r+d]))return r+d}return 0}
 // timeline: [progress, frame index] (frames 1-40 -> idx 0-19, 40-110 -> 20-54, 110-192 -> 55-95)
 const KF=[[.02,0],[.30,19],[.52,54],[.92,95]];
 function frameAt(p){if(p<=KF[0][0])return 0;for(let k=1;k<KF.length;k++)if(p<=KF[k][0])return lerp(KF[k-1][1],KF[k][1],(p-KF[k-1][0])/(KF[k][0]-KF[k-1][0]));return N-1}
@@ -63,7 +69,7 @@ function zoomAt(p){return p<.02?1:p<.30?lerp(1,1.05,(p-.02)/.28):p<.52?1.05:p<.9
 const FX=[[0,.5],[19,.72],[32,.74],[54,.54],[95,.55]]; // focal x (fraction of frame width) by frame index
 function focalX(f){for(let k=1;k<FX.length;k++)if(f<=FX[k][0]){const t=(f-FX[k-1][0])/(FX[k][0]-FX[k-1][0]),u=t*t*(3-2*t);return lerp(FX[k-1][1],FX[k][1],u)}return FX[FX.length-1][1]}
 function draw(f,z){
-  const im=imgs[Math.round(f)];if(!im||!im.complete||!im.naturalWidth)return;
+  const im=imgs[nearest(f)];if(!ok(im))return;
   const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(!w||!h)return;
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -88,7 +94,7 @@ function render(){
   const W=innerWidth,H=innerHeight,p=sp;
   stage.style.clipPath='none';cue.style.opacity=p>.9?0:1;
   // frames + push-in
-  const f=ready?frameAt(p):0;draw(f,zoomAt(p));
+  const f=frameAt(p);draw(f,zoomAt(p));
   // captions
   const c=[[-1,0,.27,.31],[.33,.37,.47,.51],[.56,.62,.9,.97]];
   caps.forEach((el,k)=>{const o=win(p,...c[k]);el.style.opacity=o.toFixed(2);el.style.transform=`translateY(${((1-o)*18).toFixed(1)}px)`});
