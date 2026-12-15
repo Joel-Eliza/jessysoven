@@ -34,7 +34,7 @@ addEventListener('resize',tick);addEventListener('load',tick);tick();
 const $=id=>document.getElementById(id);
 const hero=$('hero'),cv=$('film'),ctx=cv.getContext('2d'),stage=$('stage'),dim=$('dim'),bar=$('loadbar');
 const caps=[...document.querySelectorAll('[data-cap]')],nav=$('nav'),cue=document.querySelector('.cue');
-const mobile=innerWidth<768&&innerWidth>=innerHeight,dir=mobile?'frames/brownie-m-q70/':'frames/brownie-q70/',N=96;
+const mobile=innerWidth<768&&innerWidth>=innerHeight,phone=innerWidth<768&&innerHeight>innerWidth,dir=phone?'frames/brownie-p/':mobile?'frames/brownie-m-q70/':'frames/brownie-q70/',N=96;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const name=i=>dir+String(i*2+1).padStart(4,'0')+'.webp';
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -57,8 +57,8 @@ if(reduced){
 const imgs=new Array(N);let loaded=0,ready=false;
 // speed: frame 1 first, then coarse-to-fine (every 16th, 8th, 4th, 2nd, rest), 6 at a time; film scrubs on nearest loaded frame meanwhile
 const order=[];{const seen=new Set();for(const st of [N,16,8,4,2,1])for(let i=0;i<N;i+=st)if(!seen.has(i)){seen.add(i);order.push(i)}}
-let q=0;const next=()=>{if(q>=order.length)return;const i=order[q++],im=new Image();im.decoding='async';if(i===0)im.fetchPriority='high';
- im.onload=im.onerror=()=>{loaded++;bar.style.transform=`scaleX(${loaded/N})`;if(loaded===N){ready=true;bar.style.opacity=0}if(i===0)for(let k=0;k<6;k++)next();else next()};im.src=name(i);imgs[i]=im};
+let q=0;const next=()=>{if(q>=order.length)return;const i=order[q++],im=new Image();im.decoding='async';im.fetchPriority=i===0?'high':'low';
+ im.onload=im.onerror=()=>{loaded++;bar.style.transform=`scaleX(${loaded/N})`;if(loaded===N){ready=true;bar.style.opacity=0}if(i===0){const go=()=>setTimeout(()=>{for(let k=0;k<(phone?3:6);k++)next()},phone?600:0);document.readyState==='complete'?go():addEventListener('load',go,{once:true})}else next()};im.src=name(i);imgs[i]=im};
 next();
 const ok=im=>im&&im.complete&&im.naturalWidth;
 function nearest(f){const r=Math.round(f);if(ok(imgs[r]))return r;for(let d=1;d<N;d++){if(ok(imgs[r-d]))return r-d;if(ok(imgs[r+d]))return r+d}return 0}
@@ -73,12 +73,15 @@ function draw(f,z){
   const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(!w||!h)return;
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  const sw=im.naturalWidth,sh=im.naturalHeight*.92; // cut the bottom 8% (generator sparkle)
+  const sw=phone?1280:im.naturalWidth,sh=phone?662:im.naturalHeight*.92; // cut the bottom 8% (generator sparkle)
   const port=h>w;ctx.fillStyle='#1c100c';ctx.fillRect(0,0,w,h);
   if(port){ // portrait: cover-fit, focal x follows the action (knife enters right, cut right of centre, fudgy centre mid)
     const s=Math.max(w/sw,h/sh)*z,vw=w/s,vh=h/s,fx=focalX(f)*sw,fy=sh*.52;
-    const sx=clamp(fx-vw/2,0,Math.max(0,sw-vw)),sy=clamp(fy-vh/2,0,Math.max(0,sh-vh));
-    ctx.drawImage(im,sx,sy,Math.min(vw,sw),Math.min(vh,sh),0,0,w,h);
+    let sx=clamp(fx-vw/2,0,Math.max(0,sw-vw)),sy=clamp(fy-vh/2,0,Math.max(0,sh-vh));
+    if(phone){ // frames are pre-cropped to x 333..1178, y 0..662 of the 1280x720 original, scaled by k
+      const k=im.naturalWidth/845;sx=clamp(sx,333,Math.max(333,1178-vw));
+      ctx.drawImage(im,(sx-333)*k,sy*k,Math.min(vw,845)*k,Math.min(vh,662)*k,0,0,w,h);
+    }else ctx.drawImage(im,sx,sy,Math.min(vw,sw),Math.min(vh,sh),0,0,w,h);
     const q=ctx.createLinearGradient(0,h*.55,0,h);q.addColorStop(0,'rgba(28,16,12,0)');q.addColorStop(1,'rgba(28,16,12,.78)');ctx.fillStyle=q;ctx.fillRect(0,h*.55,w,h*.45);
   }else{
   let s=Math.max(w/sw,h/sh),dw=sw*s,dh=sh*s;
