@@ -63,3 +63,9 @@ if(ck){const d=new Date();d.setDate(d.getDate()+S.noticeDays);const f=ck.element
  ck.addEventListener('input',()=>{form={name:f.name.value,date:f.date.value,get:f.get.value,area:f.area.value,note:f.note.value};save(FK,form);note()});
  ck.addEventListener('submit',e=>{e.preventDefault();const n=new Date();n.setDate(n.getDate()+S.noticeDays);f.date.min=iso(n);if(!ck.reportValidity())return;window.open(`https://wa.me/${S.phone}?text=${encodeURIComponent(text())}`,'_blank','noopener')})}
 draw()})();
+
+// Photos further down load quietly once the page is open, a few at a time, so scrolling never waits. Not on data saver.
+addEventListener('load',()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register((document.body.dataset.root||'./')+'sw.js').catch(()=>{});
+const n=navigator.connection||{};if(n.saveData||/2g/.test(n.effectiveType||''))return;
+const q=[...document.querySelectorAll('main img[loading=lazy]:not([hidden])')],go=()=>{const i=q.shift();if(!i)return;if(i.complete&&i.naturalWidth)return go();i.onload=i.onerror=()=>{i.onload=i.onerror=null;go()};i.loading='eager'};
+const ahead=innerWidth<761?24:q.length;q.length=Math.min(q.length,ahead);setTimeout(()=>{for(let k=0;k<6;k++)go()},300)});
